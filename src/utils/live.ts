@@ -97,10 +97,44 @@ const resolveLink = async (link: string): Promise<LiveRequest> => {
   return watchPage(url)
 }
 
+/**
+ * tf2esports: `?live=<match id>` is one of OUR matches. The site runs its own stv.tf at /stvtf/ and
+ * hands out sealed start links for a match it is tracking (/api/stv/<id>/map), so the SourceTV
+ * address and password never reach the browser. Anything else is a link, as upstream.
+ */
+const SITE_MATCH_ID = /^\d{1,12}$/
+
+const siteMatchLink = async (matchId: string): Promise<string> => {
+  const response = await fetch(`/api/stv/${matchId}/map`, { cache: 'no-store' })
+  const body = response.ok ? await response.json() : null
+  if (!body?.available || !body.url) {
+    throw new Error(
+      body?.reason === 'not_live'
+        ? 'This match is not being played right now.'
+        : "We aren't watching this match's SourceTV, so there is nothing to show yet."
+    )
+  }
+  return new URL(body.url, window.location.origin).href
+}
+
 /** Resolves to null when no live match was asked for, so the other ways in are untouched. */
 export const resolveLiveAction = async (): Promise<LiveRequest | null> => {
-  const link = new URLSearchParams(window.location.search).get('live')
+  let link = new URLSearchParams(window.location.search).get('live')
   if (!link) return null
+
+  if (SITE_MATCH_ID.test(link.trim())) {
+    try {
+      setUrlDemoStatus({ state: 'resolving', message: 'Connecting to the match ...' })
+      link = await siteMatchLink(link.trim())
+    } catch (error) {
+      setUrlDemoStatus({
+        state: 'error',
+        title: "Couldn't watch this match",
+        message: error instanceof Error ? error.message : String(error),
+      })
+      return null
+    }
+  }
 
   try {
     setUrlDemoStatus({ state: 'resolving', message: `Connecting to ${hostOf(link)}…` })

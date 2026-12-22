@@ -1,3 +1,13 @@
+// tf2esports: Inter is self-hosted by the embedding site (same origin), so the body font needs no
+// third-party request. Standalone builds fall through to the rest of the stack.
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('/fonts/inter-latin-wght-normal.woff2') format('woff2');
+}
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;

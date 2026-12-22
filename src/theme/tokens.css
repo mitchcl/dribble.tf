@@ -51,7 +51,8 @@
   --ui-overheal-wash: 255 255 255;
 
   /* Type. */
-  --ui-font-body: 'Source Sans Pro', system-ui, sans-serif;
+  /* tf2esports: Inter is self-hosted by the embedding site at /fonts; nothing from Google Fonts. */
+  --ui-font-body: 'Inter', 'Source Sans Pro', system-ui, sans-serif;
   --ui-font-hud: var(--ui-font-body);
   --ui-font-display: var(--ui-font-body);
   --ui-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;

@@ -241,7 +241,7 @@ export const AboutFooter = () => (
 
 const AboutHead = () => (
   <header className="ui-about__head">
-    <img src="/logo192.png" alt="" className="ui-about__logo" />
+    <img src={`${import.meta.env.BASE_URL}logo192.png`} alt="" className="ui-about__logo" />
     <h1 className="ui-about__name">
       dribble<span className="ui-about__tld">.tf</span>
     </h1>

@@ -70,6 +70,42 @@ export interface UrlDemoRequest {
   map?: string
   tick: number
   demoId?: string
+  /** tf2esports: a moment named by round instead of by tick, resolved once the rounds are known. */
+  moment?: Moment
+}
+
+// tf2esports: `&round=2&before=41.5&len=312` is a moment `before` seconds before round 2 ended.
+// The site knows a map from its LOG, whose clock is not the demo's: the two only meet at round
+// ends. `len` (the round's length) guards the pairing - a demo that also recorded a warm-up round
+// has the match's round 1 as its round 2 - by taking the one round of that length when round N is
+// not it, and giving up (start of the demo) when no round is.
+type Moment = { round: number; before: number; len: number | null }
+
+/** How long before the moment playback starts: a kill is the END of what happened. */
+const MOMENT_LEAD_SECONDS = 4
+
+const readMoment = (params: URLSearchParams): Moment | undefined => {
+  const round = Number(params.get('round')) || 0
+  if (round <= 0) return undefined
+  const len = params.has('len') ? Number(params.get('len')) || null : null
+  return { round, before: Math.max(0, Number(params.get('before')) || 0), len }
+}
+
+const momentTick = (
+  rounds: { length: number; endTick: number }[],
+  intervalPerTick: number,
+  moment: Moment
+): number => {
+  let round: { length: number; endTick: number } | undefined = rounds[moment.round - 1]
+  if (moment.len != null && (!round || Math.abs(round.length - moment.len) > 3)) {
+    const same = rounds.filter(r => Math.abs(r.length - (moment.len as number)) <= 1.5)
+    round = same.length === 1 ? same[0] : undefined
+  }
+  if (!round || !(intervalPerTick > 0)) return 0
+  return Math.max(
+    1,
+    Math.round(round.endTick - (moment.before + MOMENT_LEAD_SECONDS) / intervalPerTick)
+  )
 }
 
 const reportUrlDemoError = (error: unknown, demoId?: string) => {
@@ -103,6 +139,7 @@ export const resolveUrlDemoAction = async (): Promise<UrlDemoRequest | null> => 
   if (!demoId && !explicitUrl) return null
 
   const tick = Number(params.get('tick')) || 0
+  const moment = readMoment(params)
 
   try {
     setUrlDemoStatus({ state: 'resolving' })
@@ -112,7 +149,7 @@ export const resolveUrlDemoAction = async (): Promise<UrlDemoRequest | null> => 
     const saved = await findSavedDemo(demoId ? { demoId } : { url: explicitUrl ?? undefined })
 
     if (saved) {
-      request = { url: saved.url, name: saved.name, map: saved.map, tick, demoId: saved.demoId }
+      request = { url: saved.url, name: saved.name, map: saved.map, tick, moment, demoId: saved.demoId }
     } else if (demoId) {
       // demos.tf's API is public, keyless and CORS-open. The record also carries the
       // original filename, which reads better in the download overlay than the hashed
@@ -123,10 +160,14 @@ export const resolveUrlDemoAction = async (): Promise<UrlDemoRequest | null> => 
 
       if (!data?.url) throw new Error(`demos.tf ${demoId} has no downloadable file`)
 
-      request = { url: data.url, name: data.name ?? `${demoId}.dem`, map: data.map, tick, demoId }
+      request = { url: data.url, name: data.name ?? `${demoId}.dem`, map: data.map, tick, moment, demoId }
     } else {
       const url = explicitUrl as string
-      request = { url, name: decodeURIComponent(url.split('/').pop() ?? 'demo.dem'), tick }
+      // A plain file carries no record naming its map, so the page that links it says which map
+      // it is (?map=). Without it the scene booted the default map (Snakewater) while the demo
+      // downloaded - and stayed on it if the download failed.
+      const map = params.get('map')?.trim() || undefined
+      request = { url, name: decodeURIComponent(url.split('/').pop() ?? 'demo.dem'), map, tick, moment }
     }
 
     if (!isFetchableUrl(request.url)) throw new Error("That isn't a web link.")
@@ -179,6 +220,10 @@ export const loadUrlDemoAction = async (
   try {
     const match = await parseDemoAction(fileBuffer)
     rememberOpenedDemo(request.url, match)
+    if (request.moment) {
+      const tick = momentTick(match.rounds, match.intervalPerTick, request.moment)
+      return { tick: tick || request.tick }
+    }
     return { tick: request.tick }
   } catch {
     // parseDemoAction reports its own failure.

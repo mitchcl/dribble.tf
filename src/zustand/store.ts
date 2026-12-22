@@ -27,6 +27,13 @@ import { DrawingState, createInitialDrawingState } from './drawing'
 import rootReducer from './reducer'
 import { DEFAULT_THEME, ThemeId } from '@theme/themes'
 
+/**
+ * tf2esports: `?hud=0` draws the scene and nothing else (the site's theatre tiles several matches
+ * this way). It starts upstream's own hidden-HUD state, so H still brings the HUD back.
+ */
+export const HUD_OFF_BY_LINK =
+  typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('hud') === '0'
+
 export type InterfaceLayout = 'auto' | 'desktop' | 'touch'
 
 // This "Instance Store" is meant to be used for larger objects that are problematic
@@ -380,7 +387,7 @@ export const initialState: StoreState = {
   ui: {
     activePanels: [UIPanelType.ABOUT],
     scoreboardOpen: false,
-    hudHidden: false,
+    hudHidden: HUD_OFF_BY_LINK,
     settingsTab: 'hud',
   },
 

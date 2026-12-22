@@ -52,7 +52,7 @@ import { motion } from 'framer-motion'
 import { AiFillFastForwardIcon } from '@components/Misc/Icons'
 
 // Actions & utils
-import { useStore, getState, useInstance } from '@zus/store'
+import { HUD_OFF_BY_LINK, useStore, getState, useInstance } from '@zus/store'
 import {
   changeControlsModeAction,
   forceShowPanelAction,
@@ -747,7 +747,7 @@ export const DemoViewer = memo(({ demo, map }: DemoViewerProps) => {
           {mobile.active ? (
             <MobileShell landscape={mobile.landscape} match={demo} />
           ) : hudHidden ? (
-            <HudHiddenHint />
+            !HUD_OFF_BY_LINK && <HudHiddenHint />
           ) : (
             <>
               <DoubleTapSeek />

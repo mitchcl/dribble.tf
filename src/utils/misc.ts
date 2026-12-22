@@ -68,3 +68,10 @@ export const getAsset = (endpoint: string): string => {
 
   return url
 }
+
+/**
+ * tf2esports: where drei's useGLTF finds the Draco decoder. Passing `true` makes it fetch the
+ * decoder from www.gstatic.com - a third-party request an embedded viewer must not make (and our
+ * CSP blocks, so players would never render). build.sh vendors the decoder out of three.
+ */
+export const DRACO_DECODER = getAsset('/draco/')

@@ -113,7 +113,22 @@ function modelsFromAssetHost(): Plugin {
 }
 
 // https://vitejs.dev/config/
+// tf2esports: optional cache-bust salt (VITE_ASSET_SALT). Output names are CONTENT hashes, so a
+// change to the HEADERS an asset is served with cannot rename it - and these go out immutable for
+// a year. A worker inherits the CSP of the response that served its script, so a bad cached header
+// silently breaks the decoder; bumping the salt renames every asset and clients self-heal.
+const assetSalt = process.env.VITE_ASSET_SALT || ''
+const saltedNames = {
+  entryFileNames: `assets/[name]-${assetSalt}[hash].js`,
+  chunkFileNames: `assets/[name]-${assetSalt}[hash].js`,
+  assetFileNames: `assets/[name]-${assetSalt}[hash][extname]`,
+}
+
 export default defineConfig(({ mode }) => ({
+  // tf2esports: served under a sub-path when embedded (VITE_BASE_PATH=/dribble/); '/' standalone.
+  base: process.env.VITE_BASE_PATH || '/',
+  // Workers go through their own rollup config - build.rollupOptions does not reach them.
+  worker: { rollupOptions: { output: saltedNames } },
   plugins: [
     react(),
     tsconfigPaths(),
@@ -126,6 +141,7 @@ export default defineConfig(({ mode }) => ({
   build: {
     rollupOptions: {
       output: {
+        ...saltedNames,
         // three.js and React change far less often than the app: in their own chunks, a deploy
         // of the app leaves them cached. Only packages that import nothing from the rest, so
         // the chunks cannot import each other in a cycle (which breaks their start-up order).

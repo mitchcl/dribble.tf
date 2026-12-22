@@ -11,7 +11,7 @@ import { useStore } from '@zus/store'
 
 import { TEAM_MAP } from '@constants/mappings'
 import { degreesToRadians } from '@utils/geometry'
-import { getAsset } from '@utils/misc'
+import { DRACO_DECODER, getAsset } from '@utils/misc'
 
 //
 // ─── PROJECTILES ────────────────────────────────────────────────────────────────
@@ -201,7 +201,7 @@ interface ModelPart {
 }
 
 const ProjectileModels = () => {
-  const gltfs = useGLTF(MODEL_FILES.map(name => getAsset(`/models/projectiles/${name}.glb`)), true)
+  const gltfs = useGLTF(MODEL_FILES.map(name => getAsset(`/models/projectiles/${name}.glb`)), DRACO_DECODER)
 
   const models = useMemo(() => {
     const byKey = new Map<string, ModelPart[]>()

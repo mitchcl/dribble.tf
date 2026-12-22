@@ -24,7 +24,7 @@ import { CachedPlayer } from '@components/Analyse/Data/PlayerTracks'
 import { useInstance, useStore } from '@zus/store'
 import { CLASS_MAP, PLAYER_DIMENSIONS } from '@constants/mappings'
 import { cameraQuaternionFromSourceAnglesDeg, yawQuaternionFromDegrees } from '@utils/geometry'
-import { getAsset } from '@utils/misc'
+import { DRACO_DECODER, getAsset } from '@utils/misc'
 
 export const ActorDimensions = new THREE.Vector3(
   PLAYER_DIMENSIONS.x,
@@ -52,7 +52,7 @@ export const PlayerModel = (props: PlayerModelProps) => {
   // The models have been hugely optimized by removing bones/animations and baking the pose,
   // so it's no longer as huge a deal. They're are also cached by the GLTF loader.
   const modelUrl = getAsset(`/models/players/${CLASS_MAP[props.classId]}_${props.team}.glb`)
-  const gltf = useGLTF(modelUrl, true, false)
+  const gltf = useGLTF(modelUrl, DRACO_DECODER, false)
   const ref = useRef<THREE.Group>(null)
   const { look = PLAIN_LOOK, visible, team } = props
 
